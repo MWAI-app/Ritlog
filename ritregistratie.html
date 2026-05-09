@@ -1264,6 +1264,7 @@ function verwijderProject(id) {
 }
 
 
+function renderAutoSelect() {
   const sel = document.getElementById('autoSelect');
   const huidig = sel.value;
   sel.innerHTML = '<option value="">— Kies een voertuig —</option>';
@@ -1377,31 +1378,19 @@ function wijzigProject(ritId) {
     toon('Voeg eerst projecten toe via Instellingen');
     return;
   }
-  const opties = state.projecten.map(p => `<option value="${p.id}">${p.naam}</option>`).join('');
-  const keuze = `<select id="wijzigSelect" class="auto-select" style="margin:16px 0">${opties}</select>`;
-
-  // Gebruik de bestaande modal als lichtgewicht dialoog
-  document.getElementById('modalTitel').textContent = '📁 Project toewijzen';
-  document.getElementById('locatieModal').querySelector('p').textContent = 'Kies het project voor deze rit.';
-  document.getElementById('locatieModal').querySelector('.modal').insertAdjacentHTML('afterbegin', '');
-
-  // Simpele native keuze via prompt-achtige aanpak met de modal
-  const sel = document.getElementById('projectSelect');
-
-  // Bouw tijdelijke project-modal
+  const opties = state.projecten.map(p => '<option value="' + p.id + '">' + p.naam + '</option>').join('');
   const overlay = document.createElement('div');
   overlay.className = 'modal-overlay open';
   overlay.id = 'projectModal';
-  overlay.innerHTML = `
-    <div class="modal">
-      <div class="modal-title">📁 Project toewijzen</div>
-      <p style="font-size:.85rem;color:var(--muted);margin-bottom:16px;font-family:var(--font-body)">Kies het project voor deze rit.</p>
-      <select class="auto-select" id="wijzigSelect" style="margin-bottom:20px">${opties}</select>
-      <div style="display:flex;gap:10px">
-        <button class="btn-export" onclick="document.getElementById('projectModal').remove()" style="flex:.5;color:var(--muted)">Annuleer</button>
-        <button class="btn-opslaan" onclick="bevestigWijzigProject('${ritId}')" style="padding:14px">✓ Opslaan</button>
-      </div>
-    </div>`;
+  overlay.innerHTML =
+    '<div class="modal">' +
+    '<div class="modal-title">📁 Project toewijzen</div>' +
+    '<p style="font-size:.85rem;color:var(--muted);margin-bottom:16px;font-family:var(--font-body)">Kies het project voor deze rit.</p>' +
+    '<select class="auto-select" id="wijzigSelect" style="margin-bottom:20px">' + opties + '</select>' +
+    '<div style="display:flex;gap:10px">' +
+    '<button class="btn-export" onclick="document.getElementById(\'projectModal\').remove()" style="flex:.5;color:var(--muted)">Annuleer</button>' +
+    '<button class="btn-opslaan" onclick="bevestigWijzigProject(\'' + ritId + '\')" style="padding:14px">✓ Opslaan</button>' +
+    '</div></div>';
   document.body.appendChild(overlay);
 }
 
@@ -1452,56 +1441,62 @@ function printOverzicht() {
   const perMaand = {};
   state.ritten.forEach(r => {
     const d = new Date(r.datum);
-    const key = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;
+    const key = d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0');
     const label = d.toLocaleDateString('nl-NL', {month:'long', year:'numeric'});
     if (!perMaand[key]) perMaand[key] = { label, ritten: [] };
     perMaand[key].ritten.push(r);
   });
 
-  const html = `<!DOCTYPE html><html lang="nl"><head><meta charset="UTF-8">
-  <title>RitLog Overzicht</title>
-  <style>
-    body { font-family: Arial, sans-serif; font-size: 11px; margin: 20px; color: #222; }
-    h1 { font-size: 18px; margin-bottom: 4px; }
-    h2 { font-size: 13px; margin: 20px 0 6px; border-bottom: 1px solid #ccc; padding-bottom: 4px; }
-    table { width: 100%; border-collapse: collapse; margin-bottom: 10px; }
-    th { background: #f0f0f0; text-align: left; padding: 5px 8px; font-size: 10px; }
-    td { padding: 5px 8px; border-bottom: 1px solid #eee; }
-    .total { font-weight: bold; text-align: right; margin-bottom: 16px; }
-    @media print { body { margin: 10px; } }
-  </style></head><body>
-  <h1>RitLog — Kilometeroverzicht</h1>
-  <p>Afgedrukt op ${new Date().toLocaleDateString('nl-NL')}</p>
-  ${Object.values(perMaand).map(m => {
+  let body = '';
+  Object.values(perMaand).forEach(m => {
     const km = m.ritten.reduce((s,r) => s+(r.km||0), 0);
-    return `<h2>${m.label}</h2>
-    <table>
-      <tr><th>Datum</th><th>Tijd</th><th>Week</th><th>Van</th><th>Naar</th><th>Via</th><th>km</th><th>Project</th><th>Doel</th><th>Voertuig</th></tr>
-      ${m.ritten.map(r => {
-        const d = new Date(r.datum);
-        const auto = state.autos.find(a => a.id === r.autoId);
-        const project = state.projecten.find(p => p.id === r.projectId);
-        return `<tr>
-          <td>${d.toLocaleDateString('nl-NL',{weekday:'short',day:'numeric',month:'short'})}</td>
-          <td>${d.toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'})}</td>
-          <td>${getWeekNummer(r.datum)}</td>
-          <td>${r.start?.plaatsnaam||''} ${r.start?.postcode||''}</td>
-          <td>${r.stop?.plaatsnaam||''} ${r.stop?.postcode||''}</td>
-          <td>${r.via.map(v=>v.plaatsnaam).join(' > ')}</td>
-          <td>${(r.km||0).toFixed(1)}</td>
-          <td>${project?.naam||'—'}</td>
-          <td>${r.doel||''}</td>
-          <td>${auto?auto.naam+' '+auto.kenteken:''}</td>
-        </tr>`;}).join('')}
-    </table>
-    <div class="total">Totaal: ${km.toFixed(1)} km</div>`;
-  }).join('')}
-  </body></html>`;
+    let rijen = '';
+    m.ritten.forEach(r => {
+      const d = new Date(r.datum);
+      const auto = state.autos.find(a => a.id === r.autoId);
+      const project = state.projecten.find(p => p.id === r.projectId);
+      rijen += '<tr>' +
+        '<td>' + d.toLocaleDateString('nl-NL',{weekday:'short',day:'numeric',month:'short'}) + '</td>' +
+        '<td>' + d.toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'}) + '</td>' +
+        '<td>' + getWeekNummer(r.datum) + '</td>' +
+        '<td>' + (r.start ? r.start.plaatsnaam + ' ' + r.start.postcode : '') + '</td>' +
+        '<td>' + (r.stop ? r.stop.plaatsnaam + ' ' + r.stop.postcode : '') + '</td>' +
+        '<td>' + r.via.map(v=>v.plaatsnaam).join(' > ') + '</td>' +
+        '<td>' + (r.km||0).toFixed(1) + '</td>' +
+        '<td>' + (project ? project.naam : '—') + '</td>' +
+        '<td>' + (r.doel||'') + '</td>' +
+        '<td>' + (auto ? auto.naam + ' ' + auto.kenteken : '') + '</td>' +
+        '</tr>';
+    });
+    body += '<h2>' + m.label + '</h2>' +
+      '<table><tr><th>Datum</th><th>Tijd</th><th>Week</th><th>Van</th><th>Naar</th><th>Via</th><th>km</th><th>Project</th><th>Doel</th><th>Voertuig</th></tr>' +
+      rijen + '</table>' +
+      '<div class="total">Totaal: ' + km.toFixed(1) + ' km</div>';
+  });
 
-  const w = window.open('', '_blank');
-  w.document.write(html);
-  w.document.close();
-  w.print();
+  const html = '<!DOCTYPE html><html lang="nl"><head><meta charset="UTF-8"><title>RitLog Overzicht</title>' +
+    '<style>body{font-family:Arial,sans-serif;font-size:11px;margin:20px;color:#222}' +
+    'h1{font-size:18px;margin-bottom:4px}h2{font-size:13px;margin:20px 0 6px;border-bottom:1px solid #ccc;padding-bottom:4px}' +
+    'table{width:100%;border-collapse:collapse;margin-bottom:10px}' +
+    'th{background:#f0f0f0;text-align:left;padding:5px 8px;font-size:10px}' +
+    'td{padding:5px 8px;border-bottom:1px solid #eee}.total{font-weight:bold;text-align:right;margin-bottom:16px}' +
+    '@media print{body{margin:10px}}</style></head><body>' +
+    '<h1>RitLog — Kilometeroverzicht</h1>' +
+    '<p>Afgedrukt op ' + new Date().toLocaleDateString('nl-NL') + '</p>' +
+    body + '</body></html>';
+
+  let w = null;
+  try { w = window.open('', '_blank'); } catch(e) {}
+
+  if (w && w.document) {
+    w.document.write(html);
+    w.document.close();
+    w.print();
+  } else {
+    // Fallback: download als HTML bestand
+    download('ritlog_overzicht.html', 'text/html', html);
+    toon('Overzicht gedownload — open het bestand om af te drukken');
+  }
 }
 
 function exportJSON() {
