@@ -1,0 +1,1563 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0a0a0f">
+<title>RitLog</title>
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=Share+Tech+Mono&family=Exo+2:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #12121a;
+    --surface2: #1a1a26;
+    --border: #2a2a3e;
+    --accent: #00d4ff;
+    --accent2: #ff6b35;
+    --green: #00ff88;
+    --red: #ff3355;
+    --text: #e8e8f0;
+    --muted: #6666aa;
+    --font-display: 'Rajdhani', sans-serif;
+    --font-mono: 'Share Tech Mono', monospace;
+    --font-body: 'Exo 2', sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-body);
+    min-height: 100dvh;
+    overflow-x: hidden;
+  }
+
+  /* ── HEADER ── */
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  .logo {
+    font-family: var(--font-display);
+    font-size: 1.6rem;
+    font-weight: 700;
+    letter-spacing: 3px;
+    color: var(--accent);
+    text-transform: uppercase;
+  }
+
+  .logo span { color: var(--accent2); }
+
+  .header-btns { display: flex; gap: 10px; }
+
+  .icon-btn {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    width: 40px; height: 40px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 1.1rem;
+    display: flex; align-items: center; justify-content: center;
+    transition: all .2s;
+  }
+  .icon-btn:hover, .icon-btn.active { border-color: var(--accent); color: var(--accent); }
+
+  /* ── SCREENS ── */
+  .screen { display: none; padding: 20px; animation: fadeIn .25s ease; }
+  .screen.active { display: block; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* ── AUTO SELECTOR ── */
+  .section-label {
+    font-family: var(--font-mono);
+    font-size: .7rem;
+    color: var(--muted);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+
+  .auto-select {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: var(--font-display);
+    font-size: 1.1rem;
+    font-weight: 600;
+    padding: 14px 16px;
+    border-radius: 10px;
+    appearance: none;
+    cursor: pointer;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%236666aa' stroke-width='2' fill='none'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 16px center;
+  }
+  .auto-select:focus { outline: none; border-color: var(--accent); }
+
+  /* ── STATUS CARD ── */
+  .status-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 20px;
+    margin: 20px 0;
+    position: relative;
+    overflow: hidden;
+  }
+  .status-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--accent), transparent);
+    opacity: 0;
+    transition: opacity .3s;
+  }
+  .status-card.riding::before { opacity: 1; animation: scanline 2s linear infinite; }
+  @keyframes scanline {
+    0% { background-position: -200% 0; }
+    100% { background-position: 200% 0; }
+  }
+
+  .status-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+  }
+
+  .status-indicator {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-family: var(--font-mono);
+    font-size: .8rem;
+    letter-spacing: 1px;
+  }
+
+  .dot {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    background: var(--muted);
+  }
+  .dot.active { background: var(--green); box-shadow: 0 0 8px var(--green); animation: pulse 1.5s infinite; }
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: .4; } }
+
+  .timer {
+    font-family: var(--font-mono);
+    font-size: 2rem;
+    color: var(--accent);
+    letter-spacing: 3px;
+  }
+
+  .location-block { margin-top: 4px; }
+  .location-line {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .location-line:last-child { border-bottom: none; }
+
+  .loc-icon {
+    font-size: .9rem;
+    width: 20px;
+    text-align: center;
+    margin-top: 1px;
+    flex-shrink: 0;
+  }
+
+  .loc-info { flex: 1; }
+  .loc-name {
+    font-family: var(--font-display);
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--text);
+  }
+  .loc-detail {
+    font-family: var(--font-mono);
+    font-size: .72rem;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+  .loc-time {
+    font-family: var(--font-mono);
+    font-size: .75rem;
+    color: var(--muted);
+    flex-shrink: 0;
+  }
+
+  /* tussenstops */
+  .via-list { margin: 0; padding: 0; list-style: none; }
+  .via-item {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    padding: 6px 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  /* ── BUTTONS ── */
+  .btn-row { display: flex; gap: 12px; margin-top: 20px; }
+
+  .btn {
+    flex: 1;
+    padding: 18px 12px;
+    border: none;
+    border-radius: 12px;
+    font-family: var(--font-display);
+    font-size: 1.2rem;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all .15s;
+    position: relative;
+    overflow: hidden;
+  }
+  .btn:active { transform: scale(.97); }
+
+  .btn-start {
+    background: linear-gradient(135deg, #003d1f, #006633);
+    color: var(--green);
+    border: 1px solid var(--green);
+    box-shadow: 0 0 20px rgba(0,255,136,.15);
+  }
+  .btn-start:hover { box-shadow: 0 0 30px rgba(0,255,136,.3); }
+
+  .btn-stop {
+    background: linear-gradient(135deg, #3d0010, #660022);
+    color: var(--red);
+    border: 1px solid var(--red);
+    box-shadow: 0 0 20px rgba(255,51,85,.15);
+  }
+  .btn-stop:hover { box-shadow: 0 0 30px rgba(255,51,85,.3); }
+
+  .btn-via {
+    background: var(--surface2);
+    color: var(--accent2);
+    border: 1px solid var(--accent2);
+    font-size: 1rem;
+    padding: 14px 12px;
+    flex: 0 0 auto;
+  }
+
+  .btn:disabled {
+    opacity: .3;
+    cursor: not-allowed;
+    box-shadow: none;
+  }
+
+  /* ── AFROND SCREEN ── */
+  .finish-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 24px;
+    margin-bottom: 20px;
+  }
+
+  .km-display {
+    text-align: center;
+    padding: 20px 0;
+  }
+  .km-number {
+    font-family: var(--font-mono);
+    font-size: 3.5rem;
+    color: var(--accent);
+    letter-spacing: 4px;
+  }
+  .km-label {
+    font-family: var(--font-display);
+    font-size: .9rem;
+    color: var(--muted);
+    letter-spacing: 3px;
+    text-transform: uppercase;
+  }
+
+  .speech-area {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+    margin: 16px 0;
+  }
+
+  .speech-btn {
+    width: 100%;
+    padding: 16px;
+    background: var(--surface);
+    border: 2px dashed var(--border);
+    border-radius: 10px;
+    color: var(--muted);
+    font-family: var(--font-body);
+    font-size: .95rem;
+    cursor: pointer;
+    transition: all .2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+  }
+  .speech-btn.listening {
+    border-color: var(--accent);
+    color: var(--accent);
+    animation: breathe 1.5s ease-in-out infinite;
+  }
+  @keyframes breathe { 0%,100% { box-shadow: 0 0 0 0 rgba(0,212,255,.3); } 50% { box-shadow: 0 0 0 12px rgba(0,212,255,0); } }
+
+  .doel-text {
+    font-family: var(--font-body);
+    font-size: 1rem;
+    color: var(--text);
+    margin-top: 10px;
+    min-height: 24px;
+    padding: 8px;
+    background: var(--bg);
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    width: 100%;
+    resize: none;
+    line-height: 1.4;
+  }
+  .doel-text:focus { outline: none; border-color: var(--accent); }
+
+  .btn-opslaan {
+    width: 100%;
+    padding: 18px;
+    background: linear-gradient(135deg, var(--surface2), var(--surface));
+    border: 1px solid var(--accent);
+    color: var(--accent);
+    font-family: var(--font-display);
+    font-size: 1.2rem;
+    font-weight: 700;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    border-radius: 12px;
+    cursor: pointer;
+    transition: all .2s;
+  }
+  .btn-opslaan:hover { background: rgba(0,212,255,.1); box-shadow: 0 0 20px rgba(0,212,255,.2); }
+
+  /* ── HISTORIE ── */
+  .week-group { margin-bottom: 28px; }
+
+  .week-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+
+  .week-badge {
+    background: var(--accent);
+    color: var(--bg);
+    font-family: var(--font-mono);
+    font-size: .75rem;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 4px;
+    letter-spacing: 1px;
+  }
+
+  .week-info {
+    font-family: var(--font-mono);
+    font-size: .75rem;
+    color: var(--muted);
+  }
+
+  .week-km {
+    margin-left: auto;
+    font-family: var(--font-mono);
+    font-size: .85rem;
+    color: var(--accent2);
+  }
+
+  .rit-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
+    margin-bottom: 8px;
+    cursor: pointer;
+    transition: border-color .2s;
+  }
+  .rit-card:hover { border-color: var(--accent); }
+
+  .rit-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+  }
+
+  .rit-datum {
+    font-family: var(--font-mono);
+    font-size: .78rem;
+    color: var(--muted);
+  }
+
+  .rit-km {
+    font-family: var(--font-mono);
+    font-size: 1.1rem;
+    color: var(--accent);
+    font-weight: 700;
+  }
+
+  .rit-route {
+    font-family: var(--font-display);
+    font-size: .95rem;
+    color: var(--text);
+    margin-bottom: 4px;
+  }
+
+  .rit-doel {
+    font-size: .82rem;
+    color: var(--muted);
+    font-style: italic;
+  }
+
+  .rit-auto {
+    font-family: var(--font-mono);
+    font-size: .7rem;
+    color: var(--accent2);
+    margin-top: 4px;
+  }
+
+  /* ── SETTINGS ── */
+  .settings-section { margin-bottom: 28px; }
+
+  .settings-title {
+    font-family: var(--font-display);
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: var(--accent);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 14px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .auto-item {
+    display: flex;
+    align-items: center;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
+    margin-bottom: 8px;
+    gap: 12px;
+  }
+
+  .auto-item-info { flex: 1; }
+  .auto-item-naam {
+    font-family: var(--font-display);
+    font-size: 1rem;
+    font-weight: 600;
+  }
+  .auto-item-kenteken {
+    font-family: var(--font-mono);
+    font-size: .78rem;
+    color: var(--muted);
+  }
+
+  .btn-delete {
+    background: none;
+    border: none;
+    color: var(--muted);
+    font-size: 1.1rem;
+    cursor: pointer;
+    padding: 6px;
+    transition: color .2s;
+  }
+  .btn-delete:hover { color: var(--red); }
+
+  .input-row { display: flex; gap: 10px; margin-bottom: 10px; }
+
+  .input-field {
+    flex: 1;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: var(--font-body);
+    font-size: .95rem;
+    padding: 12px 14px;
+    border-radius: 8px;
+  }
+  .input-field:focus { outline: none; border-color: var(--accent); }
+  .input-field::placeholder { color: var(--muted); }
+
+  .btn-add {
+    background: var(--surface2);
+    border: 1px solid var(--accent);
+    color: var(--accent);
+    font-family: var(--font-display);
+    font-size: .9rem;
+    font-weight: 600;
+    letter-spacing: 1px;
+    padding: 12px 18px;
+    border-radius: 8px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all .2s;
+  }
+  .btn-add:hover { background: rgba(0,212,255,.1); }
+
+  /* Export knoppen */
+  .export-btns { display: flex; gap: 10px; }
+
+  .btn-export {
+    flex: 1;
+    padding: 14px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: var(--font-display);
+    font-size: .95rem;
+    font-weight: 600;
+    letter-spacing: 1px;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: all .2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+  .btn-export:hover { border-color: var(--accent2); color: var(--accent2); }
+
+  /* ── LEEG STATE ── */
+  .empty-state {
+    text-align: center;
+    padding: 40px 20px;
+    color: var(--muted);
+  }
+  .empty-icon { font-size: 2.5rem; margin-bottom: 12px; }
+  .empty-text { font-family: var(--font-body); font-size: .95rem; line-height: 1.6; }
+
+  /* ── NAV ── */
+  nav {
+    position: fixed;
+    bottom: 0; left: 0; right: 0;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    display: flex;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  .nav-btn {
+    flex: 1;
+    padding: 12px 8px;
+    background: none;
+    border: none;
+    color: var(--muted);
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    font-family: var(--font-mono);
+    font-size: .62rem;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    transition: color .2s;
+  }
+  .nav-btn .nav-icon { font-size: 1.3rem; }
+  .nav-btn.active { color: var(--accent); }
+
+  /* padding voor nav */
+  .screen { padding-bottom: 80px; }
+
+  /* toast */
+  .toast {
+    position: fixed;
+    bottom: 80px;
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: var(--surface2);
+    border: 1px solid var(--accent);
+    color: var(--accent);
+    font-family: var(--font-mono);
+    font-size: .8rem;
+    padding: 10px 20px;
+    border-radius: 20px;
+    opacity: 0;
+    transition: all .3s;
+    pointer-events: none;
+    white-space: nowrap;
+    z-index: 200;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* modal */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,.7);
+    z-index: 300;
+    align-items: flex-end;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    width: 100%;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    border-radius: 20px 20px 0 0;
+    padding: 24px 20px;
+    animation: slideUp .3s ease;
+  }
+  @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+  .modal-title {
+    font-family: var(--font-display);
+    font-size: 1.1rem;
+    font-weight: 700;
+    letter-spacing: 2px;
+    color: var(--accent);
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">Rit<span>Log</span></div>
+  <div class="header-btns">
+    <button class="icon-btn" onclick="showScreen('historie')" title="Historie">📋</button>
+    <button class="icon-btn" onclick="showScreen('instellingen')" title="Instellingen">⚙️</button>
+  </div>
+</header>
+
+<!-- ══ RIT SCREEN ══ -->
+<div class="screen active" id="screen-rit">
+
+  <div class="section-label">Voertuig</div>
+  <select class="auto-select" id="autoSelect">
+    <option value="">— Kies een auto —</option>
+  </select>
+
+  <div class="status-card" id="statusCard">
+    <div class="status-row">
+      <div class="status-indicator">
+        <div class="dot" id="statusDot"></div>
+        <span id="statusText" style="font-family:var(--font-mono);font-size:.75rem;letter-spacing:1px;color:var(--muted)">WACHT OP START</span>
+      </div>
+      <div class="timer" id="timerDisplay">00:00</div>
+    </div>
+
+    <div class="location-block" id="locationBlock">
+      <div class="location-line" id="startLocLine" style="display:none">
+        <div class="loc-icon">🟢</div>
+        <div class="loc-info">
+          <div class="loc-name" id="startLocNaam">—</div>
+          <div class="loc-detail" id="startLocDetail"></div>
+        </div>
+        <div class="loc-time" id="startLocTime"></div>
+      </div>
+
+      <ul class="via-list" id="viaList"></ul>
+
+      <div class="location-line" id="stopLocLine" style="display:none">
+        <div class="loc-icon">🔴</div>
+        <div class="loc-info">
+          <div class="loc-name" id="stopLocNaam">—</div>
+          <div class="loc-detail" id="stopLocDetail"></div>
+        </div>
+        <div class="loc-time" id="stopLocTime"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="btn-row">
+    <button class="btn btn-start" id="btnStart" onclick="startRit()">▶ Start</button>
+    <button class="btn btn-via" id="btnVia" onclick="voegViaToe()" disabled title="Tussenstop">📍 Via</button>
+    <button class="btn btn-stop" id="btnStop" onclick="stopRit()" disabled>■ Stop</button>
+  </div>
+
+</div>
+
+<!-- ══ AFROND SCREEN ══ -->
+<div class="screen" id="screen-afrond">
+
+  <div class="finish-card">
+    <div class="section-label" style="text-align:center">Afstand berekend</div>
+    <div class="km-display">
+      <div class="km-number" id="kmDisplay">0.0</div>
+      <div class="km-label">kilometer</div>
+    </div>
+
+    <div class="location-block" id="afrondRoute"></div>
+  </div>
+
+  <div class="section-label">Project</div>
+  <select class="auto-select" id="projectSelect" style="margin-bottom:20px">
+    <option value="">⏳ Later invullen</option>
+  </select>
+
+  <div class="section-label">Ritdoel</div>
+  <div class="speech-area">
+    <button class="speech-btn" id="speechBtn" onclick="toggleSpeech()">
+      <span>🎤</span> <span id="speechBtnText">Tik om in te spreken</span>
+    </button>
+    <textarea class="doel-text" id="doelText" rows="3" placeholder="Of typ hier het ritdoel..."></textarea>
+  </div>
+
+  <button class="btn-opslaan" onclick="opslaanRit()">💾 Rit Opslaan</button>
+
+</div>
+
+<!-- ══ HISTORIE SCREEN ══ -->
+<div class="screen" id="screen-historie">
+
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px">
+    <div style="font-family:var(--font-display);font-size:1.3rem;font-weight:700;letter-spacing:2px;color:var(--text)">RITTEN</div>
+    <div class="export-btns">
+      <button class="btn-export" onclick="exportCSV()">📊 CSV</button>
+      <button class="btn-export" onclick="printOverzicht()">🖨️ Print</button>
+    </div>
+  </div>
+
+  <div id="historieContainer"></div>
+
+</div>
+
+<!-- ══ INSTELLINGEN SCREEN ══ -->
+<div class="screen" id="screen-instellingen">
+
+  <div class="settings-section">
+    <div class="settings-title">📁 Projecten</div>
+    <div id="projectLijst"></div>
+    <div class="input-row">
+      <input class="input-field" id="inputProject" placeholder="Projectnaam" />
+    </div>
+    <button class="btn-add" onclick="voegProjectToe()" style="width:100%;margin-bottom:10px">+ Project opslaan</button>
+  </div>
+
+  <div class="settings-section">
+    <div class="settings-title">🚗 Voertuigen</div>
+    <div id="autoLijst"></div>
+    <div class="input-row">
+      <input class="input-field" id="inputNaam" placeholder="Naam (bijv. Volvo)" />
+      <input class="input-field" id="inputKenteken" placeholder="XX-123-Y" style="flex:.8" />
+    </div>
+    <button class="btn-add" onclick="voegAutoToe()" style="width:100%;margin-bottom:10px">+ Voertuig opslaan</button>
+  </div>
+
+  <div class="settings-section">
+    <div class="settings-title">📦 Data</div>
+    <div class="export-btns" style="flex-direction:column;gap:10px">
+      <button class="btn-export" onclick="exportJSON()">⬆️ Backup exporteren (JSON)</button>
+      <label class="btn-export" style="cursor:pointer">
+        ⬇️ Backup importeren
+        <input type="file" accept=".json" style="display:none" onchange="importJSON(event)">
+      </label>
+      <button class="btn-export" onclick="allesWissen()" style="color:var(--red);border-color:var(--red)">🗑️ Alle ritten wissen</button>
+    </div>
+  </div>
+
+</div>
+
+<!-- ══ BOTTOM NAV ══ -->
+<nav>
+  <button class="nav-btn active" id="nav-rit" onclick="showScreen('rit')">
+    <span class="nav-icon">🚗</span>Rit
+  </button>
+  <button class="nav-btn" id="nav-historie" onclick="showScreen('historie')">
+    <span class="nav-icon">📋</span>Historie
+  </button>
+  <button class="nav-btn" id="nav-instellingen" onclick="showScreen('instellingen')">
+    <span class="nav-icon">⚙️</span>Instellingen
+  </button>
+</nav>
+
+<div class="toast" id="toast"></div>
+
+<!-- ══ LOCATIE MODAL (fallback bij geen GPS) ══ -->
+<div class="modal-overlay" id="locatieModal">
+  <div class="modal">
+    <div class="modal-title" id="modalTitel">📍 Locatie invoeren</div>
+    <p style="font-size:.85rem;color:var(--muted);margin-bottom:16px;font-family:var(--font-body)">GPS niet beschikbaar. Voer de locatie handmatig in.</p>
+
+    <div id="modalKmRij" style="display:none;margin-bottom:12px">
+      <div class="section-label">Gereden kilometers (totaal)</div>
+      <input class="input-field" id="modalKm" type="number" placeholder="bijv. 42.5" style="width:100%" min="0" step="0.1">
+    </div>
+
+    <div style="display:flex;gap:10px;margin-bottom:16px">
+      <div style="flex:.6">
+        <div class="section-label">Postcode</div>
+        <input class="input-field" id="modalPostcode" placeholder="1234AB" style="width:100%" maxlength="6">
+      </div>
+      <div style="flex:1">
+        <div class="section-label">Plaatsnaam</div>
+        <input class="input-field" id="modalPlaats" placeholder="Breda" style="width:100%">
+      </div>
+    </div>
+
+    <div style="display:flex;gap:10px">
+      <button class="btn-export" onclick="annuleerModal()" style="flex:.5;color:var(--muted)">Annuleer</button>
+      <button class="btn-opslaan" onclick="bevestigModal()" style="padding:14px">✓ Bevestigen</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ══ STATE ══
+let state = {
+  ritten: [],
+  autos: [],
+  projecten: [],
+  actieveRit: null
+};
+
+let timerInterval = null;
+let startTijd = null;
+let gpsPosities = [];
+let watchId = null;
+let speechRecognition = null;
+let isListening = false;
+
+// ══ INIT ══
+function init() {
+  const opgeslagen = localStorage.getItem('ritlog_data');
+  if (opgeslagen) {
+    try { state = JSON.parse(opgeslagen); } catch(e) {}
+  }
+  if (!state.ritten) state.ritten = [];
+  if (!state.autos) state.autos = [];
+  if (!state.projecten) state.projecten = [];
+  renderAutoSelect();
+  renderProjectSelect();
+  renderAutoLijst();
+  renderProjectLijst();
+  renderHistorie();
+  initSpeech();
+}
+
+function opslaan() {
+  localStorage.setItem('ritlog_data', JSON.stringify(state));
+}
+
+// ══ SCHERMEN ══
+function showScreen(naam) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('screen-' + naam).classList.add('active');
+  const navBtn = document.getElementById('nav-' + naam);
+  if (navBtn) navBtn.classList.add('active');
+  if (naam === 'historie') renderHistorie();
+  if (naam === 'instellingen') { renderAutoLijst(); renderProjectLijst(); }
+}
+
+// ══ GPS + FALLBACK ══
+let modalResolve = null;
+let modalContext = null; // 'start' | 'via' | 'stop'
+
+// Haal locatie op; bij fout: toon handmatig invoerscherm
+async function getLocatieMetFallback(context) {
+  // Probeer GPS, maar met kortere timeout
+  const gpsResultaat = await new Promise((resolve) => {
+    if (!navigator.geolocation) { resolve(null); return; }
+    const timer = setTimeout(() => resolve(null), 6000);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => { clearTimeout(timer); resolve(pos); },
+      () => { clearTimeout(timer); resolve(null); },
+      { enableHighAccuracy: true, timeout: 6000, maximumAge: 0 }
+    );
+  });
+
+  if (gpsResultaat) {
+    // GPS gelukt
+    return await reverseGeocode(gpsResultaat.coords.latitude, gpsResultaat.coords.longitude);
+  }
+
+  // GPS mislukt → handmatige invoer via modal
+  return new Promise((resolve) => {
+    modalResolve = resolve;
+    modalContext = context;
+    const titels = { start: '📍 Startlocatie invoeren', via: '📍 Tussenstop invoeren', stop: '📍 Eindlocatie invoeren' };
+    document.getElementById('modalTitel').textContent = titels[context] || '📍 Locatie invoeren';
+    document.getElementById('modalPostcode').value = '';
+    document.getElementById('modalPlaats').value = '';
+    document.getElementById('modalKm').value = '';
+    document.getElementById('modalKmRij').style.display = context === 'stop' ? 'block' : 'none';
+    document.getElementById('locatieModal').classList.add('open');
+    setTimeout(() => document.getElementById('modalPostcode').focus(), 100);
+  });
+}
+
+function bevestigModal() {
+  const postcode = document.getElementById('modalPostcode').value.trim().toUpperCase() || '—';
+  const plaatsnaam = document.getElementById('modalPlaats').value.trim() || 'Onbekend';
+  const kmWaarde = parseFloat(document.getElementById('modalKm').value) || null;
+
+  document.getElementById('locatieModal').classList.remove('open');
+
+  if (modalResolve) {
+    modalResolve({ plaatsnaam, postcode, straat: '', lat: null, lon: null, handmatigKm: kmWaarde });
+    modalResolve = null;
+  }
+}
+
+function annuleerModal() {
+  document.getElementById('locatieModal').classList.remove('open');
+  if (modalResolve) {
+    modalResolve(null);
+    modalResolve = null;
+  }
+}
+
+async function reverseGeocode(lat, lon) {
+  try {
+    const url = `https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lon}&format=json&accept-language=nl`;
+    const r = await fetch(url, { headers: { 'User-Agent': 'RitLog/1.0' } });
+    const d = await r.json();
+    const a = d.address || {};
+    const plaatsnaam = a.city || a.town || a.village || a.municipality || a.county || '—';
+    const postcode = a.postcode ? a.postcode.replace(' ', '').substring(0,6) : '—';
+    const straat = a.road || '';
+    return { plaatsnaam, postcode, straat, lat, lon };
+  } catch(e) {
+    return { plaatsnaam: 'Onbekend', postcode: '—', straat: '', lat, lon };
+  }
+}
+
+function startGPSTracking() {
+  gpsPosities = [];
+  if (navigator.geolocation) {
+    watchId = navigator.geolocation.watchPosition(pos => {
+      gpsPosities.push({ lat: pos.coords.latitude, lon: pos.coords.longitude });
+    }, null, { enableHighAccuracy: true, maximumAge: 5000 });
+  }
+}
+
+function stopGPSTracking() {
+  if (watchId !== null) {
+    navigator.geolocation.clearWatch(watchId);
+    watchId = null;
+  }
+}
+
+function berekenAfstand(posities) {
+  if (posities.length < 2) return 0;
+  let totaal = 0;
+  for (let i = 1; i < posities.length; i++) {
+    totaal += haversine(posities[i-1], posities[i]);
+  }
+  return Math.round(totaal * 10) / 10;
+}
+
+function haversine(p1, p2) {
+  const R = 6371;
+  const dLat = (p2.lat - p1.lat) * Math.PI / 180;
+  const dLon = (p2.lon - p1.lon) * Math.PI / 180;
+  const a = Math.sin(dLat/2)**2 + Math.cos(p1.lat*Math.PI/180) * Math.cos(p2.lat*Math.PI/180) * Math.sin(dLon/2)**2;
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+}
+
+// ══ RIT ACTIES ══
+async function startRit() {
+  const autoId = document.getElementById('autoSelect').value;
+  if (!autoId) { toon('Kies eerst een voertuig'); return; }
+
+  document.getElementById('btnStart').disabled = true;
+  document.getElementById('btnStart').textContent = '⏳';
+
+  try {
+    const locatie = await getLocatieMetFallback('start');
+    if (!locatie) {
+      document.getElementById('btnStart').disabled = false;
+      document.getElementById('btnStart').textContent = '▶ Start';
+      return;
+    }
+
+    startTijd = new Date();
+    state.actieveRit = {
+      id: Date.now(),
+      autoId,
+      start: { ...locatie, tijd: startTijd.toISOString() },
+      via: [],
+      stop: null,
+      km: 0,
+      doel: '',
+      datum: startTijd.toISOString()
+    };
+
+    startGPSTracking();
+    startTimer();
+
+    // UI update
+    document.getElementById('statusDot').classList.add('active');
+    document.getElementById('statusText').textContent = 'BEZIG';
+    document.getElementById('statusCard').classList.add('riding');
+    document.getElementById('startLocNaam').textContent = locatie.plaatsnaam;
+    document.getElementById('startLocDetail').textContent = `${locatie.postcode} · ${locatie.straat}`;
+    document.getElementById('startLocTime').textContent = startTijd.toLocaleTimeString('nl-NL', {hour:'2-digit',minute:'2-digit'});
+    document.getElementById('startLocLine').style.display = 'flex';
+    document.getElementById('btnVia').disabled = false;
+    document.getElementById('btnStop').disabled = false;
+    document.getElementById('btnStart').disabled = true;
+    document.getElementById('btnStart').textContent = '▶ Start';
+
+    toon('Rit gestart · ' + locatie.plaatsnaam);
+  } catch(e) {
+    document.getElementById('btnStart').disabled = false;
+    document.getElementById('btnStart').textContent = '▶ Start';
+    toon('Fout bij starten');
+  }
+}
+
+async function voegViaToe() {
+  if (!state.actieveRit) return;
+  document.getElementById('btnVia').textContent = '⏳';
+
+  try {
+    const locatie = await getLocatieMetFallback('via');
+    if (!locatie) { document.getElementById('btnVia').textContent = '📍 Via'; return; }
+    const tijd = new Date();
+
+    state.actieveRit.via.push({ ...locatie, tijd: tijd.toISOString() });
+
+    const li = document.createElement('li');
+    li.className = 'via-item';
+    li.innerHTML = `
+      <div class="loc-icon">🔵</div>
+      <div class="loc-info">
+        <div class="loc-name">${locatie.plaatsnaam}</div>
+        <div class="loc-detail">${locatie.postcode} · ${locatie.straat}</div>
+      </div>
+      <div class="loc-time">${tijd.toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'})}</div>`;
+    document.getElementById('viaList').appendChild(li);
+
+    toon('Via · ' + locatie.plaatsnaam);
+  } catch(e) {
+    toon('Fout bij tussenstop');
+  }
+  document.getElementById('btnVia').textContent = '📍 Via';
+}
+
+async function stopRit() {
+  if (!state.actieveRit) return;
+  document.getElementById('btnStop').disabled = true;
+  document.getElementById('btnStop').textContent = '⏳';
+
+  try {
+    const locatie = await getLocatieMetFallback('stop');
+    if (!locatie) {
+      document.getElementById('btnStop').disabled = false;
+      document.getElementById('btnStop').textContent = '■ Stop';
+      return;
+    }
+    const stopTijd = new Date();
+
+    stopGPSTracking();
+    stopTimer();
+
+    // Gebruik handmatig ingevoerde km als GPS ontbrak, anders bereken via GPS posities
+    let km;
+    if (locatie.handmatigKm !== null && locatie.handmatigKm !== undefined) {
+      km = locatie.handmatigKm;
+    } else {
+      if (locatie.lat) gpsPosities.push({ lat: locatie.lat, lon: locatie.lon });
+      km = berekenAfstand(gpsPosities);
+    }
+
+    state.actieveRit.stop = { ...locatie, tijd: stopTijd.toISOString() };
+    state.actieveRit.km = km;
+
+    // Reset rit UI
+    document.getElementById('statusDot').classList.remove('active');
+    document.getElementById('statusText').textContent = 'WACHT OP START';
+    document.getElementById('statusCard').classList.remove('riding');
+    document.getElementById('btnStop').textContent = '■ Stop';
+    document.getElementById('stopLocNaam').textContent = locatie.plaatsnaam;
+    document.getElementById('stopLocDetail').textContent = `${locatie.postcode} · ${locatie.straat}`;
+    document.getElementById('stopLocTime').textContent = stopTijd.toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'});
+    document.getElementById('stopLocLine').style.display = 'flex';
+
+    // toon afrondscherm
+    toonAfrond(km);
+
+  } catch(e) {
+    document.getElementById('btnStop').disabled = false;
+    document.getElementById('btnStop').textContent = '■ Stop';
+    toon('Fout bij stoppen');
+  }
+}
+
+function toonAfrond(km) {
+  document.getElementById('kmDisplay').textContent = km.toFixed(1);
+
+  const rit = state.actieveRit;
+  const viaHtml = rit.via.map(v => `
+    <div class="location-line">
+      <div class="loc-icon">🔵</div>
+      <div class="loc-info">
+        <div class="loc-name">${v.plaatsnaam}</div>
+        <div class="loc-detail">${v.postcode}</div>
+      </div>
+      <div class="loc-time">${new Date(v.tijd).toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'})}</div>
+    </div>`).join('');
+
+  document.getElementById('afrondRoute').innerHTML = `
+    <div class="location-line">
+      <div class="loc-icon">🟢</div>
+      <div class="loc-info">
+        <div class="loc-name">${rit.start.plaatsnaam}</div>
+        <div class="loc-detail">${rit.start.postcode}</div>
+      </div>
+      <div class="loc-time">${new Date(rit.start.tijd).toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'})}</div>
+    </div>
+    ${viaHtml}
+    <div class="location-line">
+      <div class="loc-icon">🔴</div>
+      <div class="loc-info">
+        <div class="loc-name">${rit.stop.plaatsnaam}</div>
+        <div class="loc-detail">${rit.stop.postcode}</div>
+      </div>
+      <div class="loc-time">${new Date(rit.stop.tijd).toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'})}</div>
+    </div>`;
+
+  document.getElementById('doelText').value = '';
+  renderProjectSelect();
+  document.getElementById('projectSelect').value = '';
+  showScreen('afrond');
+}
+
+function opslaanRit() {
+  if (!state.actieveRit) return;
+  state.actieveRit.doel = document.getElementById('doelText').value.trim();
+  state.actieveRit.projectId = document.getElementById('projectSelect').value || null;
+  state.ritten.unshift(state.actieveRit);
+  state.actieveRit = null;
+  opslaan();
+
+  // reset rit UI
+  document.getElementById('startLocLine').style.display = 'none';
+  document.getElementById('stopLocLine').style.display = 'none';
+  document.getElementById('viaList').innerHTML = '';
+  document.getElementById('timerDisplay').textContent = '00:00';
+  document.getElementById('btnStart').disabled = false;
+  document.getElementById('btnVia').disabled = true;
+  document.getElementById('btnStop').disabled = false;
+
+  toon('Rit opgeslagen ✓');
+  showScreen('rit');
+}
+
+// ══ TIMER ══
+function startTimer() {
+  startTijd = startTijd || new Date();
+  timerInterval = setInterval(() => {
+    const sec = Math.floor((Date.now() - startTijd) / 1000);
+    const m = String(Math.floor(sec / 60)).padStart(2, '0');
+    const s = String(sec % 60).padStart(2, '0');
+    document.getElementById('timerDisplay').textContent = m + ':' + s;
+  }, 1000);
+}
+
+function stopTimer() {
+  clearInterval(timerInterval);
+  timerInterval = null;
+}
+
+// ══ SPRAAK ══
+function initSpeech() {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) return;
+  speechRecognition = new SR();
+  speechRecognition.lang = 'nl-NL';
+  speechRecognition.continuous = false;
+  speechRecognition.interimResults = false;
+  speechRecognition.onresult = (e) => {
+    const tekst = e.results[0][0].transcript;
+    const huidig = document.getElementById('doelText').value;
+    document.getElementById('doelText').value = huidig ? huidig + ' ' + tekst : tekst;
+    stopListening();
+  };
+  speechRecognition.onerror = () => stopListening();
+  speechRecognition.onend = () => stopListening();
+}
+
+function toggleSpeech() {
+  if (!speechRecognition) { toon('Spraak niet beschikbaar in deze browser'); return; }
+  if (isListening) { stopListening(); return; }
+  isListening = true;
+  speechRecognition.start();
+  document.getElementById('speechBtn').classList.add('listening');
+  document.getElementById('speechBtnText').textContent = 'Luisteren... tik om te stoppen';
+}
+
+function stopListening() {
+  isListening = false;
+  if (speechRecognition) { try { speechRecognition.stop(); } catch(e) {} }
+  document.getElementById('speechBtn').classList.remove('listening');
+  document.getElementById('speechBtnText').textContent = 'Tik om in te spreken';
+}
+
+// ══ AUTOS ══
+function renderProjectSelect() {
+  const sel = document.getElementById('projectSelect');
+  if (!sel) return;
+  const huidig = sel.value;
+  sel.innerHTML = '<option value="">⏳ Later invullen</option>';
+  state.projecten.forEach(p => {
+    const opt = document.createElement('option');
+    opt.value = p.id;
+    opt.textContent = p.naam;
+    sel.appendChild(opt);
+  });
+  if (huidig) sel.value = huidig;
+}
+
+function renderProjectLijst() {
+  const container = document.getElementById('projectLijst');
+  if (!container) return;
+  if (state.projecten.length === 0) {
+    container.innerHTML = '<div class="empty-state" style="padding:12px 0"><div class="empty-text">Nog geen projecten toegevoegd.</div></div>';
+    return;
+  }
+  container.innerHTML = state.projecten.map(p => `
+    <div class="auto-item">
+      <div class="auto-item-info">
+        <div class="auto-item-naam">${p.naam}</div>
+      </div>
+      <button class="btn-delete" onclick="verwijderProject('${p.id}')">🗑️</button>
+    </div>`).join('');
+}
+
+function voegProjectToe() {
+  const naam = document.getElementById('inputProject').value.trim();
+  if (!naam) { toon('Vul een projectnaam in'); return; }
+  if (state.projecten.find(p => p.naam.toLowerCase() === naam.toLowerCase())) {
+    toon('Project bestaat al'); return;
+  }
+  state.projecten.push({ id: Date.now().toString(), naam });
+  document.getElementById('inputProject').value = '';
+  opslaan();
+  renderProjectSelect();
+  renderProjectLijst();
+  toon(`"${naam}" toegevoegd`);
+}
+
+function verwijderProject(id) {
+  state.projecten = state.projecten.filter(p => p.id !== id);
+  opslaan();
+  renderProjectSelect();
+  renderProjectLijst();
+}
+
+
+  const sel = document.getElementById('autoSelect');
+  const huidig = sel.value;
+  sel.innerHTML = '<option value="">— Kies een voertuig —</option>';
+  state.autos.forEach(a => {
+    const opt = document.createElement('option');
+    opt.value = a.id;
+    opt.textContent = `${a.naam} · ${a.kenteken}`;
+    sel.appendChild(opt);
+  });
+  if (huidig) sel.value = huidig;
+}
+
+function renderAutoLijst() {
+  const container = document.getElementById('autoLijst');
+  if (state.autos.length === 0) {
+    container.innerHTML = '<div class="empty-state" style="padding:20px 0"><div class="empty-text">Nog geen voertuigen toegevoegd.</div></div>';
+    return;
+  }
+  container.innerHTML = state.autos.map(a => `
+    <div class="auto-item">
+      <div class="auto-item-info">
+        <div class="auto-item-naam">${a.naam}</div>
+        <div class="auto-item-kenteken">${a.kenteken}</div>
+      </div>
+      <button class="btn-delete" onclick="verwijderAuto('${a.id}')">🗑️</button>
+    </div>`).join('');
+}
+
+function voegAutoToe() {
+  const naam = document.getElementById('inputNaam').value.trim();
+  const kenteken = document.getElementById('inputKenteken').value.trim().toUpperCase();
+  if (!naam || !kenteken) { toon('Vul naam en kenteken in'); return; }
+  state.autos.push({ id: Date.now().toString(), naam, kenteken });
+  document.getElementById('inputNaam').value = '';
+  document.getElementById('inputKenteken').value = '';
+  opslaan();
+  renderAutoSelect();
+  renderAutoLijst();
+  toon(`${naam} toegevoegd`);
+}
+
+function verwijderAuto(id) {
+  state.autos = state.autos.filter(a => a.id !== id);
+  opslaan();
+  renderAutoSelect();
+  renderAutoLijst();
+}
+
+// ══ HISTORIE ══
+function getWeekNummer(datum) {
+  const d = new Date(datum);
+  d.setHours(0,0,0,0);
+  d.setDate(d.getDate() + 3 - (d.getDay()+6)%7);
+  const week1 = new Date(d.getFullYear(),0,4);
+  return 'W' + String(1 + Math.round(((d-week1)/86400000 - 3 + (week1.getDay()+6)%7) / 7)).padStart(2,'0');
+}
+
+function renderHistorie() {
+  const container = document.getElementById('historieContainer');
+  if (state.ritten.length === 0) {
+    container.innerHTML = `<div class="empty-state"><div class="empty-icon">📭</div><div class="empty-text">Nog geen ritten geregistreerd.<br>Start je eerste rit via het rijscherm.</div></div>`;
+    return;
+  }
+
+  const perWeek = {};
+  state.ritten.forEach(r => {
+    const wk = getWeekNummer(r.datum);
+    const jaar = new Date(r.datum).getFullYear();
+    const key = `${jaar}-${wk}`;
+    if (!perWeek[key]) perWeek[key] = { week: wk, jaar, ritten: [] };
+    perWeek[key].ritten.push(r);
+  });
+
+  container.innerHTML = Object.values(perWeek).map(groep => {
+    const totaalKm = groep.ritten.reduce((s, r) => s + (r.km || 0), 0);
+    const ritHtml = groep.ritten.map(r => {
+      const auto = state.autos.find(a => a.id === r.autoId);
+      const project = state.projecten.find(p => p.id === r.projectId);
+      const d = new Date(r.datum);
+      const dag = d.toLocaleDateString('nl-NL', {weekday:'short', day:'numeric', month:'short'});
+      const tijd = d.toLocaleTimeString('nl-NL', {hour:'2-digit', minute:'2-digit'});
+      const viaStr = r.via.length ? ` → ${r.via.map(v=>v.plaatsnaam).join(' → ')} →` : ' →';
+      const projectBadge = project
+        ? `<span style="display:inline-block;background:rgba(0,212,255,.12);border:1px solid var(--accent);color:var(--accent);font-family:var(--font-mono);font-size:.68rem;padding:2px 8px;border-radius:4px;margin-top:6px">📁 ${project.naam}</span>`
+        : `<span onclick="wijzigProject('${r.id}')" style="display:inline-block;background:rgba(255,107,53,.12);border:1px solid var(--accent2);color:var(--accent2);font-family:var(--font-mono);font-size:.68rem;padding:2px 8px;border-radius:4px;margin-top:6px;cursor:pointer">⏳ Later invullen — tik om toe te wijzen</span>`;
+      return `<div class="rit-card">
+        <div class="rit-header">
+          <div class="rit-datum">${dag} · ${tijd}</div>
+          <div class="rit-km">${(r.km||0).toFixed(1)} km</div>
+        </div>
+        <div class="rit-route">${r.start?.plaatsnaam || '?'}${viaStr} ${r.stop?.plaatsnaam || '?'}</div>
+        ${r.doel ? `<div class="rit-doel">"${r.doel}"</div>` : ''}
+        <div>${projectBadge}</div>
+        ${auto ? `<div class="rit-auto">${auto.naam} · ${auto.kenteken}</div>` : ''}
+      </div>`;
+    }).join('');
+
+    return `<div class="week-group">
+      <div class="week-header">
+        <div class="week-badge">${groep.week}</div>
+        <div class="week-info">${groep.jaar}</div>
+        <div class="week-km">${totaalKm.toFixed(1)} km</div>
+      </div>
+      ${ritHtml}
+    </div>`;
+  }).join('');
+}
+
+function wijzigProject(ritId) {
+  if (state.projecten.length === 0) {
+    toon('Voeg eerst projecten toe via Instellingen');
+    return;
+  }
+  const opties = state.projecten.map(p => `<option value="${p.id}">${p.naam}</option>`).join('');
+  const keuze = `<select id="wijzigSelect" class="auto-select" style="margin:16px 0">${opties}</select>`;
+
+  // Gebruik de bestaande modal als lichtgewicht dialoog
+  document.getElementById('modalTitel').textContent = '📁 Project toewijzen';
+  document.getElementById('locatieModal').querySelector('p').textContent = 'Kies het project voor deze rit.';
+  document.getElementById('locatieModal').querySelector('.modal').insertAdjacentHTML('afterbegin', '');
+
+  // Simpele native keuze via prompt-achtige aanpak met de modal
+  const sel = document.getElementById('projectSelect');
+
+  // Bouw tijdelijke project-modal
+  const overlay = document.createElement('div');
+  overlay.className = 'modal-overlay open';
+  overlay.id = 'projectModal';
+  overlay.innerHTML = `
+    <div class="modal">
+      <div class="modal-title">📁 Project toewijzen</div>
+      <p style="font-size:.85rem;color:var(--muted);margin-bottom:16px;font-family:var(--font-body)">Kies het project voor deze rit.</p>
+      <select class="auto-select" id="wijzigSelect" style="margin-bottom:20px">${opties}</select>
+      <div style="display:flex;gap:10px">
+        <button class="btn-export" onclick="document.getElementById('projectModal').remove()" style="flex:.5;color:var(--muted)">Annuleer</button>
+        <button class="btn-opslaan" onclick="bevestigWijzigProject('${ritId}')" style="padding:14px">✓ Opslaan</button>
+      </div>
+    </div>`;
+  document.body.appendChild(overlay);
+}
+
+function bevestigWijzigProject(ritId) {
+  const projectId = document.getElementById('wijzigSelect').value;
+  const rit = state.ritten.find(r => r.id == ritId);
+  if (rit) {
+    rit.projectId = projectId;
+    opslaan();
+    renderHistorie();
+    toon('Project toegewezen ✓');
+  }
+  document.getElementById('projectModal')?.remove();
+}
+
+
+function exportCSV() {
+  if (state.ritten.length === 0) { toon('Geen ritten om te exporteren'); return; }
+  const header = ['Datum','Dag','Weeknummer','Tijd','Van','Postcode van','Via','Naar','Postcode naar','Kilometers','Project','Doel','Voertuig','Kenteken'];
+  const rows = state.ritten.map(r => {
+    const d = new Date(r.datum);
+    const auto = state.autos.find(a => a.id === r.autoId);
+    const project = state.projecten.find(p => p.id === r.projectId);
+    return [
+      d.toLocaleDateString('nl-NL'),
+      d.toLocaleDateString('nl-NL', {weekday:'long'}),
+      getWeekNummer(r.datum),
+      d.toLocaleTimeString('nl-NL', {hour:'2-digit',minute:'2-digit'}),
+      r.start?.plaatsnaam || '',
+      r.start?.postcode || '',
+      r.via.map(v => v.plaatsnaam).join(' > '),
+      r.stop?.plaatsnaam || '',
+      r.stop?.postcode || '',
+      (r.km || 0).toFixed(1),
+      project?.naam || 'Later invullen',
+      r.doel || '',
+      auto?.naam || '',
+      auto?.kenteken || ''
+    ].map(v => `"${v}"`).join(',');
+  });
+  const csv = [header.join(','), ...rows].join('\n');
+  download('ritlog_export.csv', 'text/csv', csv);
+}
+
+function printOverzicht() {
+  if (state.ritten.length === 0) { toon('Geen ritten om af te drukken'); return; }
+
+  const perMaand = {};
+  state.ritten.forEach(r => {
+    const d = new Date(r.datum);
+    const key = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;
+    const label = d.toLocaleDateString('nl-NL', {month:'long', year:'numeric'});
+    if (!perMaand[key]) perMaand[key] = { label, ritten: [] };
+    perMaand[key].ritten.push(r);
+  });
+
+  const html = `<!DOCTYPE html><html lang="nl"><head><meta charset="UTF-8">
+  <title>RitLog Overzicht</title>
+  <style>
+    body { font-family: Arial, sans-serif; font-size: 11px; margin: 20px; color: #222; }
+    h1 { font-size: 18px; margin-bottom: 4px; }
+    h2 { font-size: 13px; margin: 20px 0 6px; border-bottom: 1px solid #ccc; padding-bottom: 4px; }
+    table { width: 100%; border-collapse: collapse; margin-bottom: 10px; }
+    th { background: #f0f0f0; text-align: left; padding: 5px 8px; font-size: 10px; }
+    td { padding: 5px 8px; border-bottom: 1px solid #eee; }
+    .total { font-weight: bold; text-align: right; margin-bottom: 16px; }
+    @media print { body { margin: 10px; } }
+  </style></head><body>
+  <h1>RitLog — Kilometeroverzicht</h1>
+  <p>Afgedrukt op ${new Date().toLocaleDateString('nl-NL')}</p>
+  ${Object.values(perMaand).map(m => {
+    const km = m.ritten.reduce((s,r) => s+(r.km||0), 0);
+    return `<h2>${m.label}</h2>
+    <table>
+      <tr><th>Datum</th><th>Tijd</th><th>Week</th><th>Van</th><th>Naar</th><th>Via</th><th>km</th><th>Project</th><th>Doel</th><th>Voertuig</th></tr>
+      ${m.ritten.map(r => {
+        const d = new Date(r.datum);
+        const auto = state.autos.find(a => a.id === r.autoId);
+        const project = state.projecten.find(p => p.id === r.projectId);
+        return `<tr>
+          <td>${d.toLocaleDateString('nl-NL',{weekday:'short',day:'numeric',month:'short'})}</td>
+          <td>${d.toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'})}</td>
+          <td>${getWeekNummer(r.datum)}</td>
+          <td>${r.start?.plaatsnaam||''} ${r.start?.postcode||''}</td>
+          <td>${r.stop?.plaatsnaam||''} ${r.stop?.postcode||''}</td>
+          <td>${r.via.map(v=>v.plaatsnaam).join(' > ')}</td>
+          <td>${(r.km||0).toFixed(1)}</td>
+          <td>${project?.naam||'—'}</td>
+          <td>${r.doel||''}</td>
+          <td>${auto?auto.naam+' '+auto.kenteken:''}</td>
+        </tr>`;}).join('')}
+    </table>
+    <div class="total">Totaal: ${km.toFixed(1)} km</div>`;
+  }).join('')}
+  </body></html>`;
+
+  const w = window.open('', '_blank');
+  w.document.write(html);
+  w.document.close();
+  w.print();
+}
+
+function exportJSON() {
+  download('ritlog_backup.json', 'application/json', JSON.stringify(state, null, 2));
+}
+
+function importJSON(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    try {
+      const data = JSON.parse(e.target.result);
+      if (data.ritten && data.autos) {
+        state = data;
+        opslaan();
+        renderAutoSelect();
+        renderAutoLijst();
+        renderHistorie();
+        toon('Backup ingeladen ✓');
+      } else {
+        toon('Ongeldig bestandsformaat');
+      }
+    } catch(err) {
+      toon('Fout bij inladen backup');
+    }
+  };
+  reader.readAsText(file);
+}
+
+function allesWissen() {
+  if (!confirm('Weet je zeker dat je alle ritten wilt wissen? Voertuigen blijven bewaard.')) return;
+  state.ritten = [];
+  opslaan();
+  renderHistorie();
+  toon('Alle ritten gewist');
+}
+
+function download(naam, type, inhoud) {
+  const blob = new Blob([inhoud], { type });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = naam; a.click();
+  URL.revokeObjectURL(url);
+}
+
+// ══ TOAST ══
+function toon(tekst) {
+  const t = document.getElementById('toast');
+  t.textContent = tekst;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+// ══ START ══
+init();
+</script>
+</body>
+</html>
